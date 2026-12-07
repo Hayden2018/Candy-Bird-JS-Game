@@ -1,18 +1,27 @@
-<b>Graphics from: https://www.flaticon.com/</b><br>
-<b>Sound from: https://freesound.org/browse/tags/game-sound/</b><br>
-<b>Open game.html in browser to play the game</b>
+# The Candy Hunt (SVG Game)
 
-Scoring:<br>
-- 1 level passed = 100<br>
-- 1 candy = 20<br>
-- 1 monster kill = 10<br>
-- 1 seconds remain = 5<br>
+A 2D SVG browser platformer where you play as a candy-loving bird collecting candies, dodging or shooting ghosts, using portals, and racing the timer to reach the exit across 3 escalating levels.
 
-C = Enable cheat mode<br>
-V = Disable cheat mode
+## How to Play
 
+Open `game.html` directly in a browser (Chrome / Edge / Firefox), or serve the folder locally:
 
-python -m http.server 8000<br>
-Or any other means to start a local server in the directory to use High Score Table
+```bash
+python -m http.server 8000
+```
 
-Compatibility only tested in Chrome
+### Controls
+- **`A` / `D`** — Move left / right
+- **`W`** — Jump
+- **`H`** — Shoot (8 bullets per level)
+- **`C` / `V`** — Enable / disable cheat mode (invincibility + unlimited bullets)
+
+### Scoring
+- Level cleared: **+100**
+- Candy collected: **+20**
+- Monster defeated: **+10**
+- Remaining time bonus: **+5 / second**
+
+## Credits
+- Graphics from [Flaticon](https://www.flaticon.com/)
+- Sound effects from [Freesound](https://freesound.org/browse/tags/game-sound/)

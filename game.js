@@ -6,7 +6,7 @@ function timer() {
         play(dieSound);
         clearInterval(gameInterval);
         clearInterval(timeInterval);
-        dieSound.onended = () => {endGame("time")}
+        afterSound(dieSound, () => { endGame("time"); }, 1800);
     }
     secondsLeft -= 1;
     if (secondsLeft == 9) time.setAttribute("x", "700");
@@ -18,10 +18,12 @@ function load() {
     document.getElementById("game").style.display = "none";
     document.getElementById("guideline").style.display = "block";
     document.getElementById("ranking").style.display = "none";
+    document.addEventListener("keydown", keydown, false);
+    document.addEventListener("keyup", keyup, false);
 }
 
 // Move on to next level
-function nextLevel () {
+function nextLevel() {
     currentLevel += 1;
     monsterCount += 1;
     monsterSpeed += 1;
@@ -47,53 +49,73 @@ function nextLevel () {
         node.remove();
     }
 
-    // Clear all monster
-    for (let i = 0; i < monsters.length; i++) {
-        let m = monsters[i];
-        m.node.remove();
+    // Clear all leftover bullets
+    let bullets = document.getElementById("bullets");
+    while (bullets.childNodes.length > 0) {
+        bullets.childNodes.item(0).remove();
+    }
+
+    // Clear all monsters
+    for (let mIdx = 0; mIdx < monsters.length; mIdx++) {
+        monsters[mIdx].node.remove();
     }
 
     // Reset everything
     monsters = [];
     bulletRemain = 8;
-    player.node.remove();
-    redPortal.node.remove();
-    bluePortal.node.remove();
+    portalCool = true;
+    canShoot = true;
+    if (player && player.node) player.node.remove();
+    if (redPortal && redPortal.node) redPortal.node.remove();
+    if (bluePortal && bluePortal.node) bluePortal.node.remove();
     secondsLeft = timeAllow;
+    document.getElementById("seconds").setAttribute("x", "690");
     document.getElementById("remain").innerHTML = bulletRemain;
     
     // Start next level
-    startGame();
+    beginLevel();
 }
 
-// Should be executed after the page is loaded
+// Triggered from Start button on guideline screen
 function startGame() {
-
-    BGM.play();
-
-    // Require user to enter name
     if (playerName == "") {
-        playerName = prompt("Please enter your player name (Max 10 characters without #)", getCookie("lastUsedName"));
-        if (playerName == "" || playerName == null) playerName = "Anonymous";
-        else setCookie("lastUsedName", playerName.slice(0, 10), 50);
-        if (playerName.length > 10) playerName = playerName.slice(0, 10);
-        let nameHolder = document.getElementsByClassName("pname");
-        nameHolder[0].innerHTML = playerName;
-        nameHolder[1].innerHTML = playerName;
+        showOverlay({
+            title: "Enter Player Name",
+            message: "Max 10 characters (without #)",
+            showInput: true,
+            inputDefault: getCookie("lastUsedName"),
+            primaryText: "Start",
+            onPrimary: (entered) => {
+                var cleaned = (entered || "").replace(/#/g, "").trim().slice(0, 10);
+                if (cleaned === "") {
+                    playerName = "Anonymous";
+                } else {
+                    playerName = cleaned;
+                    setCookie("lastUsedName", playerName, 50);
+                }
+                let nameHolder = document.getElementsByClassName("pname");
+                nameHolder[0].innerHTML = playerName;
+                nameHolder[1].innerHTML = playerName;
+                beginLevel();
+            }
+        });
+        return;
     }
-    
+    beginLevel();
+}
+
+function beginLevel() {
+    var bgmPlay = BGM.play();
+    if (bgmPlay && bgmPlay.catch) bgmPlay.catch(() => {});
+
     // Show game area and hide guideline area
     document.getElementById("game").style.display = "block";
     document.getElementById("guideline").style.display = "none";
 
-    // Attach keyboard events
-    document.addEventListener("keydown", keydown, false);
-    document.addEventListener("keyup", keyup, false);
-
-    // Generate game elements
+    // Generate game elements in safe dependency order
     generatePlatforms();
-    generatePortal();
     generateMonsters();
+    generatePortal();
     generateCandy();
     document.getElementById("level").innerHTML = "Level " + currentLevel;
 
@@ -102,8 +124,8 @@ function startGame() {
 
     // Start the game interval
     document.getElementById("seconds").innerHTML = timeAllow;
-    gameInterval = setInterval("gamePlay()", GAME_INTERVAL);
-    timeInterval = setInterval("timer()", 1000);
+    gameInterval = setInterval(gamePlay, GAME_INTERVAL);
+    timeInterval = setInterval(timer, 1000);
 }
 
 function checkExit() {
@@ -115,13 +137,19 @@ function checkExit() {
         clearInterval(timeInterval);
         clearInterval(gameInterval);
         if (currentLevel != 3) {
-            passSound.onended = () => { 
-                let choice = confirm("More danger and rewards await you at the next level !\nBut you would loose all your score if you fail. Continue ?");
-                if (choice) nextLevel();
-                else endGame('win');
-            };  
+            afterSound(passSound, () => {
+                showOverlay({
+                    title: "Level " + currentLevel + " Cleared!",
+                    message: "Current Score: " + score + "\nMore danger and rewards await at Level " + (currentLevel + 1) + ",\nbut you will lose your score if you fail. Continue?",
+                    primaryText: "Next Level",
+                    secondaryText: "Save & Finish",
+                    onPrimary: () => nextLevel(),
+                    onSecondary: () => endGame("win")
+                });
+            }, 1600);
+        } else {
+            afterSound(passSound, () => { endGame("win"); }, 1600);
         }
-        else passSound.onended = () => {endGame('win')}
     }
 }
 
@@ -133,7 +161,7 @@ function displayScore() {
     if (score >= 1000) s.setAttribute("x", "670");
 }
 
-// This function updates the position of the player's SVG object and
+// This function updates the position of the player's SVG object
 function movePlayer() {
     player.node.setAttribute("transform", "translate(" + player.position.x + "," + player.position.y + ")");
 }
@@ -201,7 +229,7 @@ function gamePlay() {
     moveBullets();
     movePlayer();
     
-    // Check monster collsion with player or bullet
+    // Check monster collision with player or bullet
     monsters.forEach(m => {m.collideBullet()});
     monsters.forEach(m => {m.collidePlayer()});
     

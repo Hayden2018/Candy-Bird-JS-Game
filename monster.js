@@ -62,7 +62,7 @@ Monster.prototype.collidePlayer = function() {
         play(dieSound);
         clearInterval(gameInterval);
         clearInterval(timeInterval);
-        dieSound.onended = () => {endGame("monster")}
+        afterSound(dieSound, () => { endGame("monster"); }, 1800);
     }
 }
 
@@ -89,9 +89,10 @@ Monster.prototype.collideBullet = function() {
     }
 }
 
-// Check close to player
+// Check close to player spawn or exit zone
 function closeToPlayer(x, y) {
     if (x + y < 160) return true;
+    if (y >= 480 && x > 420) return true;
     return false;
 }
 
@@ -102,26 +103,23 @@ function existTwoMonster(x, y) {
     return c >= 2;
 }
 
-// Check too close to another monster
+// Check too close to another monster on the same row
 function closeToMonster(x, y) {
-    monsters.forEach(m => {
-        let xclose = Math.abs(m.position.x - x) < 120;
-        let yclose = m.position.y == y;
-        if (yclose && xclose) return true;
-    })
-    return false;
+    return monsters.some(m => m.position.y === y && Math.abs(m.position.x - x) < 120);
 }
 
-// Generate monsters 
+// Generate monsters safely with spacing and exit protection
 function generateMonsters() {
     let i = 0;
-    while (i < monsterCount) {
+    let attempts = 0;
+    while (i < monsterCount && attempts < 500) {
+        attempts++;
         let y = Math.floor(Math.random() * 7) * 80 + 10;
         let x = Math.floor(Math.random() * 520) + 40;
         // Check conditions
-        c1 = closeToPlayer(x, y);
-        c2 = existTwoMonster(x, y);
-        c3 = closeToMonster(x, y);
+        let c1 = closeToPlayer(x, y);
+        let c2 = existTwoMonster(x, y);
+        let c3 = closeToMonster(x, y);
         if (c1 || c2 || c3) continue;
         monsters[i] = new Monster(x, y);
         ++i;
