@@ -13,7 +13,7 @@ python -m http.server 8000
 ### Controls
 - **`A` / `D`** — Move left / right
 - **`W`** — Jump
-- **`H`** — Shoot (8 bullets per level)
+- **`Space`** — Shoot (8 bullets per level)
 - **`C` / `V`** — Enable / disable cheat mode (invincibility + unlimited bullets)
 
 ### Scoring

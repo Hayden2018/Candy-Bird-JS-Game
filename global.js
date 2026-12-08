@@ -460,8 +460,9 @@ function keydown(evt) {
             if (player.isOnPlatform()) player.verticalSpeed = JUMP_SPEED;
             break;
 		
-		case "H".charCodeAt(0): 
-			if (canShoot && bulletRemain > 0) shootBullet();
+        case 32: // Space bar
+            evt.preventDefault();
+            if (canShoot && bulletRemain > 0) shootBullet();
             break;
             
         case "C".charCodeAt(0): 
